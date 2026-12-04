@@ -23,7 +23,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html {
-    font-size: calc(22px * var(--scale));
+    font-size: 22px;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -136,8 +136,8 @@
   #reader article { padding: 1rem 1.1rem 1rem; }
   #reader .sizebox { padding: 0 1.1rem calc(3rem + env(safe-area-inset-bottom)); }
   #reader img { width: 100%; border-radius: 1rem; display: block; margin-bottom: 1rem; }
-  #reader h2 { font-size: 1.75rem; line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
-  #reader .lead { font-size: 1.25rem; line-height: 1.55; margin: 0 0 1.4rem; }
+  #reader h2 { font-size: calc(1.75rem * var(--scale)); line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
+  #reader .lead { font-size: calc(1.25rem * var(--scale)); line-height: 1.55; margin: 0 0 1.4rem; }
   #reader .soft { color: var(--soft); }
   #reader .text img { margin: 1.2rem 0; }
   #reader a.big { text-decoration: none; }
