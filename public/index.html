@@ -213,7 +213,7 @@ function card(n) {
   const body = el('div', 'body');
   const meta = el('div', 'meta');
   meta.append(el('span', 'tag', n.source), el('span', '', ago(n.time)));
-  body.append(meta, el('h2', '', n.title), el('div', 'more', 'Читать новость →'));
+  body.append(meta, el('h2', '', n.title), el('div', 'more', 'Читать подробнее →'));
   b.append(body);
   b.onclick = () => openReader(n);
   return b;

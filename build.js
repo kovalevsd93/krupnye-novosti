@@ -22,7 +22,7 @@ async function pool(items, size, fn) {
   console.log('Новостей:', data.news.length, '| не ответили:', data.failed.join(', ') || 'все ответили');
 
   // Краткий текст новости подгружаем заранее (на статичном сайте сервера уже нет)
-  const top = data.news.slice(0, 40);
+  const top = data.news;                 // все кандидаты из лент
   const articles = {};
   await Promise.race([
     pool(top, 8, async (n) => {
@@ -33,8 +33,12 @@ async function pool(items, size, fn) {
     new Promise((r) => setTimeout(r, 4 * 60 * 1000)),
   ]);
   // На сайт попадают только те новости, у которых удалось получить текст
-  data.news = data.news.filter((n) => articles[n.id]);
-  console.log('Полный текст:', Object.keys(articles).length, 'из', top.length);
+  // Оставляем только полноценные статьи: короткие заметки в 1–3 предложения не берём
+  const MIN_CHARS = 900;
+  const len = (id) => (articles[id] || []).reduce((t, x) => t + (x.p ? x.p.length : 0), 0);
+  data.news = data.news.filter((n) => len(n.id) >= MIN_CHARS).slice(0, 40);
+  for (const id of Object.keys(articles)) if (!data.news.some((n) => n.id === id)) delete articles[id];
+  console.log('Полноценных статей:', data.news.length, 'из', top.length);
   if (!data.news.length) { console.error('Не удалось получить тексты статей'); process.exit(1); }
   fs.writeFileSync(path.join(OUT, 'news.json'), JSON.stringify(data));
   fs.writeFileSync(path.join(OUT, 'articles.json'), JSON.stringify(articles));

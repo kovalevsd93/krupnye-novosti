@@ -73,7 +73,7 @@ let cache = { at: 0, data: null };
 async function loadNews() {
   if (cache.data && Date.now() - cache.at < CACHE_MS) return cache.data;
   const results = await Promise.allSettled(
-    FEEDS.map(async (f) => parseFeed(await fetchText(f.url), f).slice(0, 20))
+    FEEDS.map(async (f) => parseFeed(await fetchText(f.url), f).slice(0, 40))
   );
   const ok = [];
   const failed = [];
