@@ -242,9 +242,9 @@ async function load() {
   $('upd').textContent = '';
   window.scrollTo(0, 0);
   try {
-    const r = await fetch('data/news.json'); if (!r.ok) throw 0;
+    const r = await fetch('data/news.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
     const d = await r.json(); if (!d.news.length) throw 0;
-    all = d.news; shown = 0;
+    all = d.news; shown = 0; ARTS = null; // тексты статей перечитаем вместе с лентой
     $('list').replaceChildren(); renderMore();
     $('upd').textContent = 'Обновлено в ' + new Date(d.updated).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   } catch {
@@ -265,7 +265,7 @@ load(); // новости открываются сразу
 let ARTS = null;                       // готовые статьи (на сайте в интернете)
 async function getBlocks(n) {
   if (ARTS === null) {
-    try { ARTS = await (await fetch('data/articles.json')).json(); } catch { ARTS = {}; }
+    try { ARTS = await (await fetch('data/articles.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch { ARTS = {}; }
   }
   if (ARTS[n.id]) return ARTS[n.id];
   // локальный сервер: достаём статью по запросу
