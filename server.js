@@ -10,10 +10,11 @@ const CACHE_MS = 3 * 60 * 1000;
 // Источники новостей.
 const FEEDS = [
   { id: 'ria', name: 'РИА Новости', url: 'https://ria.ru/export/rss2/archive/index.xml' },
-  { id: 'tass', name: 'ТАСС', url: 'https://tass.ru/rss/v2.xml' },
+  // ТАСС закрыл страницы статей защитой от ботов, поэтому вместо него — Интерфакс
+  { id: 'interfax', name: 'Интерфакс', url: 'https://www.interfax.ru/rss.asp' },
   { id: 'lenta', name: 'Lenta.ru', url: 'https://lenta.ru/rss/news' },
 ];
-const ALLOWED_HOSTS = ['vesti.ru', 'ria.ru', 'tass.ru', 'lenta.ru'];
+const ALLOWED_HOSTS = ['vesti.ru', 'ria.ru', 'tass.ru', 'lenta.ru', 'interfax.ru'];
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', mdash: '—', ndash: '–', hellip: '…' };
@@ -101,9 +102,40 @@ async function loadArticle(url) {
       || new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + prop + '["\']', 'i').exec(html);
     return m ? clean(m[1]) : '';
   };
-  const out = { text: meta('og:description') || meta('description') };
-  if (out.text) articleCache.set(url, out);
+  const out = { text: meta('og:description') || meta('description'), blocks: extractBlocks(html, u.hostname) };
+  if (out.text || out.blocks.length) articleCache.set(url, out);
   return out;
+}
+
+// Достаём из страницы статьи абзацы и картинки в порядке чтения.
+// {p: 'текст абзаца'} или {i: 'адрес картинки'}
+const JUNK = /^(читайте также|подписывайтесь|смотрите также|подробнее|фото:|реклама|©)/i;
+function extractBlocks(html, host) {
+  const blocks = [];
+  const add = (t) => { t = clean(t); if (t.length > 1 && !JUNK.test(t)) blocks.push({ p: t }); };
+  const img = (u, base) => {
+    if (!u) return;
+    try { u = new URL(decode(u), base).href; } catch { return; }
+    if (/^https?:/.test(u) && !/(logo|icon|avatar|pixel|counter|1x1)/i.test(u)) blocks.push({ i: u });
+  };
+  const walk = (seg, re, base) => { for (const m of seg.matchAll(re)) m[1] != null ? add(m[1]) : img(m[2], base); };
+
+  if (host.endsWith('ria.ru')) {
+    for (const m of html.matchAll(/<div class="article__text">([\s\S]*?)<\/div>/g)) add(m[1]);
+  } else if (host.endsWith('lenta.ru')) {
+    const i = html.indexOf('topic-body__content js-topic-body-content');
+    if (i >= 0) {
+      const end = html.indexOf('topic-body__origins', i);
+      walk(html.slice(i, end > 0 ? end : i + 80000), /<p class="topic-body__content-text">([\s\S]*?)<\/p>|<img[^>]+src="(https:\/\/icdn\.lenta\.ru\/images\/[^"]+)"/g, 'https://lenta.ru');
+    }
+  } else {
+    const i = html.indexOf('itemprop="articleBody"');
+    if (i >= 0) {
+      const end = html.indexOf('</article>', i);
+      walk(html.slice(i, end > 0 ? end : i + 80000), /<p[^>]*>([\s\S]*?)<\/p>|<img[^>]+src="([^"]+)"/g, 'https://' + host);
+    }
+  }
+  return blocks.slice(0, 80);
 }
 const articleCache = new Map();
 
@@ -162,6 +194,7 @@ const server = http
       // На сайте в интернете эти же файлы готовит build.js; локально отдаём «вживую»
       if (u.pathname === '/api/news' || u.pathname === '/data/news.json') return json(200, await loadNews());
       if (u.pathname === '/api/show' || u.pathname === '/data/show.json') return json(200, await loadShow());
+      if (u.pathname === '/data/articles.json') return json(200, {}); // локально статьи грузятся по одной
       if (u.pathname === '/api/article') return json(200, await loadArticle(u.searchParams.get('url') || ''));
       let p = u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname);
       const file = path.join(__dirname, 'public', path.normalize(p));

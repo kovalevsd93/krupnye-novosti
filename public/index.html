@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f4eee1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Новости">
@@ -130,7 +131,8 @@
   #reader img { width: 100%; border-radius: 1rem; display: block; margin-bottom: 1rem; }
   #reader h2 { font-size: 1.75rem; line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
   #reader .lead { font-size: 1.25rem; line-height: 1.55; margin: 0 0 1.4rem; }
-  #reader .stack { display: grid; gap: 1rem; }
+  #reader .soft { color: var(--soft); }
+  #reader .text img { margin: 1.2rem 0; }
   #reader a.big { text-decoration: none; }
 
   .loading { text-align: center; padding: 3rem 1rem; font-size: 1.4rem; font-weight: 700; color: var(--soft); }
@@ -251,30 +253,45 @@ $('refresh').onclick = load;
 load(); // новости открываются сразу
 
 // ---------- Чтение ----------
+let ARTS = null;                       // готовые статьи (на сайте в интернете)
+async function getBlocks(n) {
+  if (ARTS === null) {
+    try { ARTS = await (await fetch('data/articles.json')).json(); } catch { ARTS = {}; }
+  }
+  if (ARTS[n.id]) return ARTS[n.id];
+  // локальный сервер: достаём статью по запросу
+  const d = await (await fetch('api/article?url=' + encodeURIComponent(n.link))).json();
+  return d.blocks || [];
+}
+
 function openReader(n) {
   scrollY0 = window.scrollY;
   const art = $('art'); art.replaceChildren();
   if (n.image) { const i = picture(n, ''); if (i.tagName === 'IMG') art.append(i); }
   const meta = el('div', 'meta'); meta.append(el('span', 'tag', n.source), el('span', '', ago(n.time)));
-  const lead = el('p', 'lead', n.summary || '');
-  art.append(meta, el('h2', '', n.title), lead);
-
-  const stack = el('div', 'stack');
-  const site = el('a', 'big light', n.linkText || 'Открыть полностью на сайте'); site.href = n.link; site.target = '_blank'; site.rel = 'noopener';
-  stack.append(site);
-  art.append(stack);
+  art.append(meta, el('h2', '', n.title));
+  const text = el('div', 'text');
+  art.append(text);
 
   $('reader').style.display = 'block'; $('reader').scrollTop = 0;
   document.body.style.overflow = 'hidden';
 
-  // Подгружаем краткое содержание статьи, если в ленте его не было
-  if (!n.summary && !n.noFetch) {
-    lead.textContent = 'Загружаю текст…'; lead.style.color = 'var(--soft)';
-    fetch('api/article?url=' + encodeURIComponent(n.link)).then((r) => r.json()).then((d) => {
-      lead.style.color = ''; lead.textContent = d.text || 'Подробности — по кнопке ниже.';
-      n.summary = d.text || '';
-    }).catch(() => { lead.style.color = ''; lead.textContent = 'Подробности — по кнопке ниже.'; });
-  }
+  const fallback = () => text.replaceChildren(el('p', 'lead', n.summary || 'Не удалось загрузить текст. Попробуйте позже.'));
+  text.replaceChildren(el('p', 'lead soft', 'Загружаю текст…'));
+  getBlocks(n).then((blocks) => {
+    if (!blocks.length) return fallback();
+    text.replaceChildren();
+    const seen = new Set([n.image]);
+    blocks.forEach((b) => {
+      if (b.p) text.append(el('p', 'lead', b.p));
+      else if (b.i && !seen.has(b.i)) {
+        seen.add(b.i);
+        const im = el('img'); im.src = b.i; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+        im.onerror = () => im.remove();
+        text.append(im);
+      }
+    });
+  }).catch(fallback);
 }
 $('back').onclick = () => {
   $('reader').style.display = 'none'; document.body.style.overflow = '';

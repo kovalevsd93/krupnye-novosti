@@ -23,16 +23,21 @@ async function pool(items, size, fn) {
 
   // Краткий текст новости подгружаем заранее (на статичном сайте сервера уже нет)
   const top = data.news.slice(0, 40);
+  const articles = {};
   await Promise.race([
     pool(top, 8, async (n) => {
-      if (n.summary) return;
       const a = await loadArticle(n.link);
-      if (a.text) n.summary = a.text;
+      if (a.text && !n.summary) n.summary = a.text;
+      if (a.blocks && a.blocks.length) articles[n.id] = a.blocks;
     }),
     new Promise((r) => setTimeout(r, 4 * 60 * 1000)),
   ]);
-  console.log('С текстом:', top.filter((n) => n.summary).length, 'из', top.length);
+  // На сайт попадают только те новости, у которых удалось получить текст
+  data.news = data.news.filter((n) => articles[n.id]);
+  console.log('Полный текст:', Object.keys(articles).length, 'из', top.length);
+  if (!data.news.length) { console.error('Не удалось получить тексты статей'); process.exit(1); }
   fs.writeFileSync(path.join(OUT, 'news.json'), JSON.stringify(data));
+  fs.writeFileSync(path.join(OUT, 'articles.json'), JSON.stringify(articles));
 
   try {
     const show = await loadShow();
