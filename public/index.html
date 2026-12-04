@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4eee1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Новости">
+<meta name="format-detection" content="telephone=no">
+<title>Новости</title>
+<style>
+  :root {
+    --bg: #f4eee1;          /* тёплый кремовый — не слепит, как чистый белый */
+    --card: #fffcf5;
+    --ink: #1d1a15;         /* тёмно-коричневый вместо чистого чёрного */
+    --soft: #5a5246;        /* второстепенный текст, всё ещё контрастный */
+    --line: #d9cfba;
+    --btn: #17497f;         /* глубокий синий, белый текст на нём — контраст ~9:1 */
+    --btn-press: #0f3459;
+    --red: #a4262c;
+    --scale: 1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html {
+    font-size: calc(22px * var(--scale));
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+    letter-spacing: .01em;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  /* ---------- Большая кнопка ---------- */
+  .big {
+    display: block; width: 100%;
+    min-height: 4.2rem;
+    padding: .7rem 1rem;
+    border-radius: 1.1rem;
+    background: var(--btn);
+    color: #fff;
+    font-size: 1.25rem; font-weight: 800; text-align: center;
+    line-height: 1.2;
+    box-shadow: 0 .2rem 0 var(--btn-press);
+  }
+  .big:active { background: var(--btn-press); transform: translateY(.1rem); box-shadow: none; }
+  .big.light { background: var(--card); color: var(--btn); border: .15rem solid var(--btn); box-shadow: none; }
+  .big[disabled] { opacity: .6; }
+
+  /* ---------- Главный экран ---------- */
+  #home {
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: calc(1.2rem + env(safe-area-inset-top)) 1.1rem 1.5rem;
+    gap: 1.4rem; text-align: center;
+  }
+  .logo { font-size: 1rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+  .hello { font-size: 2rem; font-weight: 800; line-height: 1.15; margin: 0; }
+  .date { font-size: 1.3rem; color: var(--soft); margin: 0; }
+  .hint { font-size: 1rem; color: var(--soft); margin: 0; }
+  #home .big { min-height: 6.5rem; font-size: 1.6rem; }
+
+  /* ---------- Лента ---------- */
+  #feed, #show { display: none; }
+  #show .actions { padding-bottom: 2rem; }
+  .ep { text-align: left; min-height: 5.2rem; }
+  .ep small { display: block; font-size: .8rem; font-weight: 600; opacity: .85; margin-top: .2rem; }
+  .ep[disabled] { background: #cfc6b3; color: #4b443a; box-shadow: none; opacity: 1; }
+  .note { font-size: .9rem; color: var(--soft); margin: 0 0 .8rem; }
+  .top {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem;
+    border-bottom: .12rem solid var(--line);
+  }
+  .top h1 { margin: 0; font-size: 1.5rem; font-weight: 800; }
+  .top .upd { margin: 0; font-size: .85rem; color: var(--soft); }
+  .list { padding: 1rem 1rem 0; display: grid; gap: 1.1rem; }
+
+  .card {
+    display: block; width: 100%; text-align: left;
+    background: var(--card);
+    border: .12rem solid var(--line);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 .15rem 0 var(--line);
+  }
+  .card:active { background: #f1e9d6; }
+  .card .pic { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #e6dcc6; }
+  .card .ph {
+    width: 100%; aspect-ratio: 16 / 10; display: grid; place-items: center;
+    background: #dfe7ef; color: var(--btn); font-size: 1.3rem; font-weight: 800; text-align: center; padding: 1rem;
+  }
+  .card .body { padding: .9rem 1rem 1.1rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; margin-bottom: .45rem; font-size: .85rem; color: var(--soft); }
+  .tag { background: var(--btn); color: #fff; font-weight: 800; padding: .08rem .55rem; border-radius: .5rem; font-size: .85rem; }
+  .card h2 { margin: 0; font-size: 1.4rem; line-height: 1.28; font-weight: 800; }
+  .more { margin-top: .6rem; font-size: 1rem; font-weight: 800; color: var(--btn); }
+
+  .actions { padding: 1.2rem 1rem 8rem; display: grid; gap: 1rem; }
+  .empty { padding: 2rem 1.2rem; font-size: 1.3rem; text-align: center; }
+
+  /* Нижняя панель */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    display: grid; grid-template-columns: 1fr 1fr; gap: .7rem;
+    padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom));
+    background: rgba(244,238,225,.97);
+    border-top: .12rem solid var(--line);
+  }
+  .bar .big { min-height: 3.6rem; font-size: 1.05rem; }
+
+  /* ---------- Чтение одной новости ---------- */
+  #reader {
+    display: none; position: fixed; inset: 0; z-index: 10;
+    background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #reader .head {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem;
+    border-bottom: .12rem solid var(--line);
+  }
+  #reader .head .big { min-height: 3.6rem; font-size: 1.15rem; }
+  #reader article { padding: 1rem 1.1rem 3rem; }
+  #reader img { width: 100%; border-radius: 1rem; display: block; margin-bottom: 1rem; }
+  #reader h2 { font-size: 1.75rem; line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
+  #reader .lead { font-size: 1.25rem; line-height: 1.55; margin: 0 0 1.4rem; }
+  #reader .stack { display: grid; gap: 1rem; }
+  #reader a.big { text-decoration: none; }
+
+  .loading { text-align: center; padding: 3rem 1rem; font-size: 1.4rem; font-weight: 700; color: var(--soft); }
+  .error { text-align: center; padding: 2rem 1.2rem; }
+  .error p { font-size: 1.35rem; margin: 0 0 1.2rem; }
+</style>
+</head>
+<body>
+
+<!-- Главный экран -->
+<main id="home">
+  <div class="logo">Новости</div>
+  <h1 class="hello" id="hello">Здравствуйте!</h1>
+  <p class="date" id="date"></p>
+  <button class="big" id="go">Получить свежие новости</button>
+  <p class="hint">Нажмите кнопку — и листайте вниз</p>
+  <button class="big light" id="goShow">Вечер с Владимиром Соловьёвым</button>
+</main>
+
+<!-- Выбор выпуска передачи -->
+<section id="show">
+  <div class="top">
+    <h1>Вечер с Владимиром Соловьёвым</h1>
+    <p class="upd">Россия 24 · выберите выпуск</p>
+  </div>
+  <div class="list" id="eps"></div>
+  <div class="actions"><button class="big light" id="showHome">← На главную</button></div>
+</section>
+
+<!-- Лента -->
+<section id="feed">
+  <div class="top">
+    <button class="big light" id="feedHome" style="min-height:3rem;font-size:1rem;margin-bottom:.5rem">← На главную</button>
+    <h1>Свежие новости</h1>
+    <p class="upd" id="upd"></p>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="actions" id="actions"></div>
+  <div class="bar">
+    <button class="big light" id="refresh">Обновить</button>
+    <button class="big light" id="size">Буквы крупнее</button>
+  </div>
+</section>
+
+<!-- Чтение -->
+<section id="reader">
+  <div class="head"><button class="big" id="back">← Назад</button></div>
+  <article id="art"></article>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PAGE = 8;                       // сколько новостей показывать за раз
+let all = [], shown = 0, scrollY0 = 0;
+
+// ---------- Размер букв (запоминается) ----------
+const SIZES = [1, 1.18, 1.36];
+const SIZE_LABELS = ['Буквы крупнее', 'Ещё крупнее', 'Буквы мельче'];
+let sizeIdx = +(localStorage.getItem('sizeIdx') || 0);
+function applySize() {
+  document.documentElement.style.setProperty('--scale', SIZES[sizeIdx]);
+  $('size').textContent = SIZE_LABELS[sizeIdx];
+}
+$('size').onclick = () => { sizeIdx = (sizeIdx + 1) % SIZES.length; localStorage.setItem('sizeIdx', sizeIdx); applySize(); };
+applySize();
+
+// ---------- Приветствие и дата ----------
+function greet() {
+  const now = new Date(), h = now.getHours();
+  $('hello').textContent = (h < 5 ? 'Доброй ночи!' : h < 12 ? 'Доброе утро!' : h < 18 ? 'Добрый день!' : 'Добрый вечер!');
+  const d = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+}
+greet();
+
+// ---------- Время «12 минут назад» ----------
+function plural(n, f) { const a = n % 10, b = n % 100; return f[b > 10 && b < 20 ? 2 : a === 1 ? 0 : a > 1 && a < 5 ? 1 : 2]; }
+function ago(t) {
+  if (!t) return '';
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 2) return 'только что';
+  if (m < 60) return m + ' ' + plural(m, ['минуту', 'минуты', 'минут']) + ' назад';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + ' ' + plural(h, ['час', 'часа', 'часов']) + ' назад';
+  return new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+}
+
+// ---------- Элементы ----------
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function picture(n, cls) {
+  if (!n.image) return el('div', 'ph', n.source);
+  const img = el('img', cls); img.src = n.image; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+  img.onerror = () => img.replaceWith(el('div', 'ph', n.source));
+  return img;
+}
+
+function card(n) {
+  const b = el('button', 'card');
+  b.append(picture(n, 'pic'));
+  const body = el('div', 'body');
+  const meta = el('div', 'meta');
+  meta.append(el('span', 'tag', n.source), el('span', '', ago(n.time)));
+  body.append(meta, el('h2', '', n.title), el('div', 'more', 'Читать →'));
+  b.append(body);
+  b.onclick = () => openReader(n);
+  return b;
+}
+
+function renderMore() {
+  const list = $('list');
+  all.slice(shown, shown + PAGE).forEach((n) => list.append(card(n)));
+  shown = Math.min(all.length, shown + PAGE);
+  const a = $('actions'); a.replaceChildren();
+  if (shown < all.length) {
+    const more = el('button', 'big', 'Показать ещё новости');
+    more.onclick = renderMore; a.append(more);
+  } else if (all.length) {
+    a.append(el('p', 'empty', 'Это все свежие новости. Нажмите «Обновить», чтобы проверить ещё раз.'));
+  }
+}
+
+// ---------- Загрузка ----------
+async function load() {
+  showScreen('feed');
+  $('list').replaceChildren(el('div', 'loading', 'Загружаю новости…'));
+  $('actions').replaceChildren();
+  $('upd').textContent = '';
+  window.scrollTo(0, 0);
+  try {
+    const r = await fetch('data/news.json'); if (!r.ok) throw 0;
+    const d = await r.json(); if (!d.news.length) throw 0;
+    all = d.news; shown = 0;
+    $('list').replaceChildren(); renderMore();
+    $('upd').textContent = 'Обновлено в ' + new Date(d.updated).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    const box = el('div', 'error');
+    box.append(el('p', '', 'Не получилось загрузить новости. Проверьте интернет и нажмите кнопку ещё раз.'));
+    const again = el('button', 'big', 'Попробовать ещё раз'); again.onclick = load; box.append(again);
+    $('list').replaceChildren(box);
+  }
+}
+$('go').onclick = load;
+
+// ---------- Экраны: главная / выпуски ----------
+function showScreen(name) {
+  $('home').style.display = name === 'home' ? 'flex' : 'none';
+  $('feed').style.display = name === 'feed' ? 'block' : 'none';
+  $('show').style.display = name === 'show' ? 'block' : 'none';
+  window.scrollTo(0, 0);
+}
+$('feedHome').onclick = () => showScreen('home');
+$('showHome').onclick = () => showScreen('home');
+
+async function loadShow() {
+  showScreen('show');
+  $('eps').replaceChildren(el('div', 'loading', 'Загружаю выпуски…'));
+  try {
+    const r = await fetch('data/show.json'); if (!r.ok) throw 0;
+    const { episodes } = await r.json();
+    const box = $('eps'); box.replaceChildren();
+    episodes.forEach((e) => {
+      const b = el('button', 'big ep', e.label);
+      b.append(el('small', '', e.available ? 'Выпуск за ' + e.date.slice(0, 5) : 'Выпуск ещё не появился'));
+      if (!e.available) b.disabled = true;
+      b.onclick = () => openReader({
+        source: 'Россия 24', time: 0, image: e.image, link: e.link,
+        title: 'Вечер с Владимиром Соловьёвым — ' + e.label.toLowerCase(),
+        summary: e.summary ? 'Коротко о выпуске: ' + e.summary : 'Описание пока не опубликовано. Выпуск можно посмотреть по кнопке ниже.',
+        noFetch: true, linkText: '▶ Смотреть выпуск целиком',
+      });
+      box.append(b);
+    });
+    box.append(el('p', 'note', 'Выпуск идёт около двух часов. Здесь — краткое описание от телеканала; полностью его можно посмотреть по ссылке.'));
+  } catch {
+    const box = el('div', 'error');
+    box.append(el('p', '', 'Не получилось загрузить выпуски. Нажмите кнопку ещё раз.'));
+    const again = el('button', 'big', 'Попробовать ещё раз'); again.onclick = loadShow; box.append(again);
+    $('eps').replaceChildren(box);
+  }
+}
+$('goShow').onclick = loadShow;
+$('refresh').onclick = load;
+
+// ---------- Чтение ----------
+function openReader(n) {
+  scrollY0 = window.scrollY;
+  const art = $('art'); art.replaceChildren();
+  if (n.image) { const i = picture(n, ''); if (i.tagName === 'IMG') art.append(i); }
+  const meta = el('div', 'meta'); meta.append(el('span', 'tag', n.source), el('span', '', ago(n.time)));
+  const lead = el('p', 'lead', n.summary || '');
+  art.append(meta, el('h2', '', n.title), lead);
+
+  const stack = el('div', 'stack');
+  const site = el('a', 'big light', n.linkText || 'Открыть полностью на сайте'); site.href = n.link; site.target = '_blank'; site.rel = 'noopener';
+  stack.append(site);
+  art.append(stack);
+
+  $('reader').style.display = 'block'; $('reader').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+
+  // Подгружаем краткое содержание статьи, если в ленте его не было
+  if (!n.summary && !n.noFetch) {
+    lead.textContent = 'Загружаю текст…'; lead.style.color = 'var(--soft)';
+    fetch('api/article?url=' + encodeURIComponent(n.link)).then((r) => r.json()).then((d) => {
+      lead.style.color = ''; lead.textContent = d.text || 'Подробности — по кнопке ниже.';
+      n.summary = d.text || '';
+    }).catch(() => { lead.style.color = ''; lead.textContent = 'Подробности — по кнопке ниже.'; });
+  }
+}
+$('back').onclick = () => {
+  $('reader').style.display = 'none'; document.body.style.overflow = '';
+  window.scrollTo(0, scrollY0);
+};
+</script>
+</body>
+</html>
