@@ -101,7 +101,13 @@
   .meta { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; margin-bottom: .45rem; font-size: .85rem; color: var(--soft); }
   .tag { background: var(--btn); color: #fff; font-weight: 800; padding: .08rem .55rem; border-radius: .5rem; font-size: .85rem; }
   .card h2 { margin: 0; font-size: 1.4rem; line-height: 1.28; font-weight: 800; }
-  .more { margin-top: .6rem; font-size: 1rem; font-weight: 800; color: var(--btn); }
+  .more {
+    margin-top: .9rem; padding: .8rem 1rem; min-height: 3.4rem;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    background: var(--btn); color: #fff; border-radius: .9rem;
+    font-size: 1.15rem; font-weight: 800; text-align: center;
+    box-shadow: 0 .15rem 0 var(--btn-press);
+  }
 
   .actions { padding: 1.2rem 1rem 8rem; display: grid; gap: 1rem; }
   .empty { padding: 2rem 1.2rem; font-size: 1.3rem; text-align: center; }
@@ -207,7 +213,7 @@ function card(n) {
   const body = el('div', 'body');
   const meta = el('div', 'meta');
   meta.append(el('span', 'tag', n.source), el('span', '', ago(n.time)));
-  body.append(meta, el('h2', '', n.title), el('div', 'more', 'Читать →'));
+  body.append(meta, el('h2', '', n.title), el('div', 'more', 'Читать новость →'));
   b.append(body);
   b.onclick = () => openReader(n);
   return b;
