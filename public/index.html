@@ -109,12 +109,12 @@
   /* Нижняя панель */
   .bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-    display: grid; grid-template-columns: 1fr 1fr; gap: .7rem;
+    display: grid; grid-template-columns: 1fr; gap: .7rem;
     padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom));
     background: rgba(244,238,225,.97);
     border-top: .12rem solid var(--line);
   }
-  .bar .big { min-height: 3.6rem; font-size: 1.05rem; }
+  .bar .big { min-height: 4rem; font-size: 1.25rem; }
 
   /* ---------- Чтение одной новости ---------- */
   #reader {
@@ -127,7 +127,8 @@
     border-bottom: .12rem solid var(--line);
   }
   #reader .head .big { min-height: 3.6rem; font-size: 1.15rem; }
-  #reader article { padding: 1rem 1.1rem 3rem; }
+  #reader article { padding: 1rem 1.1rem 1rem; }
+  #reader .sizebox { padding: 0 1.1rem calc(3rem + env(safe-area-inset-bottom)); }
   #reader img { width: 100%; border-radius: 1rem; display: block; margin-bottom: 1rem; }
   #reader h2 { font-size: 1.75rem; line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
   #reader .lead { font-size: 1.25rem; line-height: 1.55; margin: 0 0 1.4rem; }
@@ -152,7 +153,6 @@
   <div class="actions" id="actions"></div>
   <div class="bar">
     <button class="big light" id="refresh">Обновить новости</button>
-    <button class="big light" id="size">Буквы крупнее</button>
   </div>
 </section>
 
@@ -160,6 +160,7 @@
 <section id="reader">
   <div class="head"><button class="big" id="back">← Назад</button></div>
   <article id="art"></article>
+  <div class="sizebox"><button class="big light" id="size">Буквы крупнее</button></div>
 </section>
 
 <script>
