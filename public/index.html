@@ -134,7 +134,7 @@
   }
   #reader .head .big { min-height: 3.6rem; font-size: 1.15rem; }
   #reader article { padding: 1rem 1.1rem 1rem; }
-  #reader .sizebox { padding: 0 1.1rem calc(3rem + env(safe-area-inset-bottom)); }
+  #reader .sizebox { display: grid; gap: 1rem; padding: 0 1.1rem calc(3rem + env(safe-area-inset-bottom)); }
   #reader img { width: 100%; border-radius: 1rem; display: block; margin-bottom: 1rem; }
   #reader h2 { font-size: calc(1.75rem * var(--scale)); line-height: 1.25; margin: .3rem 0 1rem; font-weight: 800; }
   #reader .lead { font-size: calc(1.25rem * var(--scale)); line-height: 1.55; margin: 0 0 1.4rem; }
@@ -166,7 +166,10 @@
 <section id="reader">
   <div class="head"><button class="big" id="back">← Назад</button></div>
   <article id="art"></article>
-  <div class="sizebox"><button class="big light" id="size">Буквы крупнее</button></div>
+  <div class="sizebox">
+    <button class="big light" id="size">Буквы крупнее</button>
+    <button class="big" id="back2">← Назад к новостям</button>
+  </div>
 </section>
 
 <script>
@@ -304,6 +307,7 @@ $('back').onclick = () => {
   $('reader').style.display = 'none'; document.body.style.overflow = '';
   window.scrollTo(0, scrollY0);
 };
+$('back2').onclick = $('back').onclick;
 </script>
 </body>
 </html>
