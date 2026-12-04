@@ -140,37 +140,16 @@
 </head>
 <body>
 
-<!-- Главный экран -->
-<main id="home">
-  <div class="logo">Новости</div>
-  <h1 class="hello" id="hello">Здравствуйте!</h1>
-  <p class="date" id="date"></p>
-  <button class="big" id="go">Получить свежие новости</button>
-  <p class="hint">Нажмите кнопку — и листайте вниз</p>
-  <button class="big light" id="goShow">Вечер с Владимиром Соловьёвым</button>
-</main>
-
-<!-- Выбор выпуска передачи -->
-<section id="show">
-  <div class="top">
-    <h1>Вечер с Владимиром Соловьёвым</h1>
-    <p class="upd">Россия 24 · выберите выпуск</p>
-  </div>
-  <div class="list" id="eps"></div>
-  <div class="actions"><button class="big light" id="showHome">← На главную</button></div>
-</section>
-
-<!-- Лента -->
+<!-- Лента: открывается сразу -->
 <section id="feed">
   <div class="top">
-    <button class="big light" id="feedHome" style="min-height:3rem;font-size:1rem;margin-bottom:.5rem">← На главную</button>
     <h1>Свежие новости</h1>
     <p class="upd" id="upd"></p>
   </div>
   <div class="list" id="list"></div>
   <div class="actions" id="actions"></div>
   <div class="bar">
-    <button class="big light" id="refresh">Обновить</button>
+    <button class="big light" id="refresh">Обновить новости</button>
     <button class="big light" id="size">Буквы крупнее</button>
   </div>
 </section>
@@ -196,15 +175,6 @@ function applySize() {
 }
 $('size').onclick = () => { sizeIdx = (sizeIdx + 1) % SIZES.length; localStorage.setItem('sizeIdx', sizeIdx); applySize(); };
 applySize();
-
-// ---------- Приветствие и дата ----------
-function greet() {
-  const now = new Date(), h = now.getHours();
-  $('hello').textContent = (h < 5 ? 'Доброй ночи!' : h < 12 ? 'Доброе утро!' : h < 18 ? 'Добрый день!' : 'Добрый вечер!');
-  const d = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
-}
-greet();
 
 // ---------- Время «12 минут назад» ----------
 function plural(n, f) { const a = n % 10, b = n % 100; return f[b > 10 && b < 20 ? 2 : a === 1 ? 0 : a > 1 && a < 5 ? 1 : 2]; }
@@ -273,47 +243,12 @@ async function load() {
     $('list').replaceChildren(box);
   }
 }
-$('go').onclick = load;
-
-// ---------- Экраны: главная / выпуски ----------
-function showScreen(name) {
-  $('home').style.display = name === 'home' ? 'flex' : 'none';
-  $('feed').style.display = name === 'feed' ? 'block' : 'none';
-  $('show').style.display = name === 'show' ? 'block' : 'none';
+function showScreen() {
+  $('feed').style.display = 'block';
   window.scrollTo(0, 0);
 }
-$('feedHome').onclick = () => showScreen('home');
-$('showHome').onclick = () => showScreen('home');
-
-async function loadShow() {
-  showScreen('show');
-  $('eps').replaceChildren(el('div', 'loading', 'Загружаю выпуски…'));
-  try {
-    const r = await fetch('data/show.json'); if (!r.ok) throw 0;
-    const { episodes } = await r.json();
-    const box = $('eps'); box.replaceChildren();
-    episodes.forEach((e) => {
-      const b = el('button', 'big ep', e.label);
-      b.append(el('small', '', e.available ? 'Выпуск за ' + e.date.slice(0, 5) : 'Выпуск ещё не появился'));
-      if (!e.available) b.disabled = true;
-      b.onclick = () => openReader({
-        source: 'Россия 24', time: 0, image: e.image, link: e.link,
-        title: 'Вечер с Владимиром Соловьёвым — ' + e.label.toLowerCase(),
-        summary: e.summary ? 'Коротко о выпуске: ' + e.summary : 'Описание пока не опубликовано. Выпуск можно посмотреть по кнопке ниже.',
-        noFetch: true, linkText: '▶ Смотреть выпуск целиком',
-      });
-      box.append(b);
-    });
-    box.append(el('p', 'note', 'Выпуск идёт около двух часов. Здесь — краткое описание от телеканала; полностью его можно посмотреть по ссылке.'));
-  } catch {
-    const box = el('div', 'error');
-    box.append(el('p', '', 'Не получилось загрузить выпуски. Нажмите кнопку ещё раз.'));
-    const again = el('button', 'big', 'Попробовать ещё раз'); again.onclick = loadShow; box.append(again);
-    $('eps').replaceChildren(box);
-  }
-}
-$('goShow').onclick = loadShow;
 $('refresh').onclick = load;
+load(); // новости открываются сразу
 
 // ---------- Чтение ----------
 function openReader(n) {
